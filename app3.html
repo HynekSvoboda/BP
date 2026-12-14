@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikace 3: Podvzorkování v modelu YCbCr</title>
+    <link rel="stylesheet" href="styl.css">
+    <style>
+        .platno-lupa {
+            position: relative;
+            aspect-ratio: 4 / 3;
+            background: #eef2f6;
+        }
+        .lupa-ukazka {
+            position: absolute;
+            right: 14%;
+            bottom: 14%;
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #1e3a8a;
+            line-height: 1.2;
+        }
+        .lupa-ukazka span {
+            font-weight: 400;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+        .volba-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .volba-list .btn {
+            text-align: left;
+            padding: 8px 10px;
+        }
+        .volba-popis {
+            display: block;
+            font-size: 11px;
+            font-weight: 400;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="okno">
+        <header class="hlavicka">
+            <h1>Aplikace 3: Podvzorkování v modelu YCbCr (redukce dat v JPEG)</h1>
+        </header>
+
+        <div class="grid-hlavni grid-3-9">
+            <!-- Levý panel -->
+            <div class="panel" style="display:flex; flex-direction:column; gap:14px;">
+                <div>
+                    <h2 style="margin-bottom:4px;">1. Nastavení podvzorkování</h2>
+                    <p style="font-size:12px; color:var(--text-muted);">
+                        Zvolte schéma podvzorkování barevných složek C<sub>B</sub> a C<sub>R</sub>.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block">Schéma podvzorkování:</label>
+                    <div class="volba-list">
+                        <button class="btn">
+                            <strong>4:4:4</strong>
+                            <span class="volba-popis">Bez redukce (plné rozlišení)</span>
+                        </button>
+                        <button class="btn">
+                            <strong>4:2:2</strong>
+                            <span class="volba-popis">Poloviční vodorovné rozlišení</span>
+                        </button>
+                        <button class="btn btn-primary">
+                            <strong>4:2:0</strong>
+                            <span class="volba-popis">Poloviční vodorovně i svisle (blok 2×2)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pravý sloupec -->
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <div class="panel" style="display:flex; flex-direction:column; flex-grow:1;">
+                    <div class="flex-between mb-3">
+                        <h2 style="margin:0;">2. Vizuální porovnání</h2>
+                        <span style="font-size:12px; color:var(--text-muted);">
+                            Najetím myší na obraz zobrazíte synchronní lupu
+                        </span>
+                    </div>
+
+                    <div class="grid-2" style="flex-grow:1; align-items:start;">
+                        <div>
+                            <h3>Původní obraz</h3>
+                            <div class="platno-placeholder platno-lupa">
+                                Původní obraz
+                                <div class="lupa-ukazka">
+                                    Lupa
+                                    <span>detail</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3>Výsledný obraz po redukci</h3>
+                            <div class="platno-placeholder platno-lupa">
+                                Výsledný obraz (4:2:0)
+                                <div class="lupa-ukazka">
+                                    Lupa
+                                    <span>detail</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spodní lišta pod obrazy -->
+                <div class="horni-lista" style="margin-bottom:0;">
+                    <div class="lista-skupina">
+                        <div>
+                            <span class="lista-popisek">Vstupní obraz</span>
+                            <input type="file" accept="image/*">
+                        </div>
+                        <div class="lista-oddelovac">
+                            <span class="lista-popisek">Zkušební předloha</span>
+                            <select>
+                                <option>Barevná fotografie</option>
+                                <option>Ostré barevné hrany a text</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-danger">Resetovat aplikaci</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

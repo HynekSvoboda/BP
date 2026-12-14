@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikace 2: RGB a YCbCr ve 3D – jas a kontrast</title>
+    <link rel="stylesheet" href="styl.css">
+    <style>
+        .app2-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        @media (min-width: 1120px) { .app2-layout { grid-template-columns: 345px 1fr; } }
+
+        .cubes-matrix {
+            display: grid;
+            grid-template-columns: 1fr 78px 1fr;
+            gap: 10px 8px;
+            align-items: center;
+        }
+        .cube-box { background: #fff; border: 1px solid var(--border); padding: 10px; }
+        .cube-box-accent { border-color: var(--border-blue); background: #f8fcff; }
+        .cube-placeholder { height: 245px; aspect-ratio: auto; background: #eef2f6; }
+
+        .arrow-h { text-align: center; color: #1e3a8a; font-size: 11px; font-weight: 700; }
+        .arrow-h .sym { display: block; font-size: 24px; line-height: 1; color: var(--primary); }
+        .arrow-v { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; }
+        .arrow-v .sym { font-size: 22px; line-height: 1; color: var(--danger); font-weight: 700; }
+        .arrow-pill { background: var(--bg-blue-light); border: 1px solid var(--border-blue); padding: 3px 8px; color: #1e3a8a; font-weight: 700; }
+
+        .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .mode-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            padding: 7px 8px;
+            border: 1px solid var(--border);
+            background: #fff;
+            font-size: 11.5px;
+            line-height: 1.25;
+            cursor: pointer;
+        }
+        .mode-option.active {
+            border-color: var(--primary);
+            background: var(--bg-blue-light);
+            color: #1e3a8a;
+        }
+        .mode-option input { margin-top: 2px; }
+        .mode-option small { display: block; color: var(--text-muted); font-size: 10.5px; margin-top: 2px; }
+    </style>
+</head>
+<body>
+    <div class="okno">
+        <header class="hlavicka">
+            <h1>Aplikace 2: Model RGB a YCbCr – úprava jasu a kontrastu ve 3D</h1>
+        </header>
+
+        <div class="app2-layout">
+            <!-- Levý sloupec -->
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                <div class="panel">
+                    <h2>1. Úprava jasu a kontrastu</h2>
+
+                    <div class="mb-3">
+                        <label class="block" style="font-size:12px; font-weight:700; margin-bottom:5px;">Režim úpravy:</label>
+                        <div class="mode-switch">
+                            <label class="mode-option active">
+                                <input type="radio" name="rezim" checked>
+                                <span><strong>Všechny kanály (RGB)</strong><small>mění i sytost barev</small></span>
+                            </label>
+                            <label class="mode-option">
+                                <input type="radio" name="rezim">
+                                <span><strong>Pouze jas (Y' v YCbCr)</strong><small>zachovává sytost barev</small></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="flex-between">
+                            <label style="font-size:13px; font-weight:700;">Jas (b)</label>
+                            <span class="font-mono text-blue">0</span>
+                        </div>
+                        <input type="range" min="-128" max="128" value="0">
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="flex-between">
+                            <label style="font-size:13px; font-weight:700;">Kontrast (a)</label>
+                            <span class="font-mono text-blue">1,50</span>
+                        </div>
+                        <input type="range" min="0" max="3" step="0.05" value="1.5">
+                    </div>
+
+                    <div class="panel-blue text-center font-mono mb-3" style="padding:8px; font-size:12px;">
+                        <div style="font-size:11px; color:var(--text-muted); font-family:sans-serif;">Výpočet pro každý kanál I ∈ {R, G, B}:</div>
+                        <strong>I<sub>n</sub> = 1,50 · (I − 128) + 128 + 0</strong>
+                        <div style="font-size:11px; color:var(--text-muted); font-family:sans-serif;">ořez do intervalu ⟨0; 255⟩</div>
+                    </div>
+
+                    <div class="panel-blue text-center font-mono mb-3" style="padding:8px; font-size:11.5px;">
+                        <div style="font-size:11px; color:var(--text-muted); font-family:sans-serif; font-weight:700;">Projev v modelu YCbCr (bez ořezu):</div>
+                        <div>Y'<sub>n</sub> = a(Y' − 128) + 128 + b</div>
+                        <div>C<sub>B,n</sub> = a · C<sub>B</sub>,   C<sub>R,n</sub> = a · C<sub>R</sub></div>
+                    </div>
+
+                    <div class="panel-white">
+                        <label class="block text-muted">Otáčení 3D krychlí</label>
+                        <div class="checkbox-list">
+                            <label style="margin:0;"><input type="checkbox" checked> Použít pro všechny krychle</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel" style="flex-grow:1;">
+                    <h2>2. Aktuální obraz</h2>
+                    <div class="platno-placeholder" style="aspect-ratio:4/3;">Aktuální obraz</div>
+                </div>
+            </div>
+
+            <!-- Pravý sloupec -->
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                <div class="panel" style="flex-grow:1;">
+                    <div class="flex-between mb-3">
+                        <h2 style="margin:0;">3. Rozmístění barev ve 3D prostorech RGB a YCbCr</h2>
+                        <span style="font-size:12px; color:var(--text-muted);">Levé tlačítko: otáčení · Kolečko myši: přiblížení</span>
+                    </div>
+
+                    <div class="cubes-matrix">
+                        <!-- Horní řada -->
+                        <div class="cube-box">
+                            <div class="flex-between mb-3">
+                                <h3 style="margin:0; color:#1e3a8a;">Původní RGB (3D krychle)</h3>
+                                <span class="font-mono text-muted" style="font-size:11px;">R, G, B ∈ ⟨0; 255⟩</span>
+                            </div>
+                            <div class="platno-placeholder cube-placeholder">3D krychle – původní RGB</div>
+                        </div>
+
+                        <div class="arrow-h">
+                            RGB → YCbCr
+                            <span class="sym">→</span>
+                        </div>
+
+                        <div class="cube-box">
+                            <div class="flex-between mb-3">
+                                <h3 style="margin:0; color:#1e3a8a;">Původní YCbCr (3D krychle)</h3>
+                                <span class="font-mono text-muted" style="font-size:11px;">Y' ∈ ⟨0; 255⟩, C<sub>B</sub>, C<sub>R</sub></span>
+                            </div>
+                            <div class="platno-placeholder cube-placeholder">3D krychle – původní YCbCr</div>
+                        </div>
+
+                        <!-- Meziřádek se šipkou úpravy -->
+                        <div class="arrow-v">
+                            <span class="sym">↓</span>
+                            <span class="arrow-pill">Úprava jasu (b = 0) a kontrastu (a = 1,50)</span>
+                        </div>
+                        <div></div>
+                        <div class="arrow-v text-muted">Výsledné rozložení v YCbCr po přepočtu z upraveného RGB</div>
+
+                        <!-- Spodní řada -->
+                        <div class="cube-box cube-box-accent">
+                            <div class="flex-between mb-3">
+                                <h3 style="margin:0; color:#1e3a8a;">Upravené RGB (3D krychle)</h3>
+                                <span class="font-mono text-muted" style="font-size:11px;">po aplikaci a, b + ořez</span>
+                            </div>
+                            <div class="platno-placeholder cube-placeholder">3D krychle – upravené RGB</div>
+                        </div>
+
+                        <div class="arrow-h">
+                            RGB → YCbCr
+                            <span class="sym">→</span>
+                        </div>
+
+                        <div class="cube-box cube-box-accent">
+                            <div class="flex-between mb-3">
+                                <h3 style="margin:0; color:#1e3a8a;">Přepočítané YCbCr (3D krychle)</h3>
+                                <span class="font-mono text-muted" style="font-size:11px;">z upraveného RGB</span>
+                            </div>
+                            <div class="platno-placeholder cube-placeholder">3D krychle – přepočítané YCbCr</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spodní lišta -->
+                <div class="horni-lista" style="margin-bottom:0;">
+                    <div class="lista-skupina">
+                        <div>
+                            <span class="lista-popisek">Vstupní obraz</span>
+                            <input type="file" accept="image/*">
+                        </div>
+                        <div class="lista-oddelovac">
+                            <span class="lista-popisek">Zkušební předloha</span>
+                            <select>
+                                <option>Barevná scéna (obloha a koule)</option>
+                                <option>Barevné plochy (shluky barev)</option>
+                                <option>Duhové přechody</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn">Výchozí natočení 3D</button>
+                        <button class="btn btn-danger">Resetovat aplikaci</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

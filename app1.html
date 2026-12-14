@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikace 1: Převod na stupně šedi</title>
+    <link rel="stylesheet" href="styl.css">
+</head>
+<body>
+    <div class="okno">
+        <header class="hlavicka">
+            <h1>Aplikace 1: Převod RGB na stupně šedi konvexní kombinací kanálů</h1>
+        </header>
+
+        <div class="grid-hlavni grid-3-9">
+            <!-- Levý panel -->
+            <div class="panel" style="display:flex; flex-direction:column; gap:12px;">
+                <div>
+                    <h2 style="margin-bottom:4px;">1. Barycentrické souřadnice a váhy</h2>
+                    <p style="font-size:12px; color:var(--text-muted);">
+                        Táhněte černým bodem v trojúhelníku pro plynulou změnu vah kanálů R, G, B.
+                    </p>
+                </div>
+
+                <div class="flex-center">
+                    <svg id="trojuhelnikSvg" viewBox="0 0 280 250" width="280" height="250"
+                         style="background-image: radial-gradient(#e5e7eb 1px, transparent 1px); background-size: 20px 20px; border: 1px solid var(--border); background-color:#fff; touch-action:none; user-select:none;">
+                        <defs>
+                            <linearGradient id="prechodRG" x1="0%" y1="100%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ef4444"/>
+                                <stop offset="100%" stop-color="#22c55e"/>
+                            </linearGradient>
+                            <linearGradient id="prechodB" x1="50%" y1="0%" x2="50%" y2="100%">
+                                <stop offset="0%" stop-color="#3b82f6"/>
+                                <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- rojúhelník-->
+                        <polygon points="35,220 245,220 140,38.13" fill="url(#prechodRG)" />
+                        <polygon points="35,220 245,220 140,38.13" fill="url(#prechodB)" style="mix-blend-mode: screen;" />
+                        <polygon points="35,220 245,220 140,38.13" fill="none" stroke="#1f2937" stroke-width="2" />
+
+                        <!-- Orientační značky pro průměr a lumu -->
+                        <circle cx="140" cy="159.38" r="3" fill="none" stroke="#1f2937" stroke-width="1.2" opacity="0.65"/>
+                        <text x="145" y="156" font-size="10" fill="#1f2937" opacity="0.75">Průměr</text>
+                        <circle cx="170.24" cy="199.27" r="3" fill="none" stroke="#1f2937" stroke-width="1.2" opacity="0.65"/>
+                        <text x="179" y="214" font-size="10" fill="#1f2937" opacity="0.75">Luma</text>
+
+                        <!-- Popisky vrcholů -->
+                        <text x="18" y="232" font-weight="bold" font-size="14" fill="#dc2626">R</text>
+                        <text x="250" y="232" font-weight="bold" font-size="14" fill="#16a34a">G</text>
+                        <text x="135" y="26" font-weight="bold" font-size="14" fill="#2563eb">B</text>
+
+                        <!-- Posuvný bod -->
+                        <circle id="posuvnyBod" cx="170.24" cy="199.27" r="8" fill="#111827" stroke="#ffffff" stroke-width="2" style="cursor:grab;"/>
+                    </svg>
+                </div>
+
+                <div>
+                    <label class="block">Rychlé předvolby:</label>
+                    <div class="btn-group" id="skupinaPredvoleb">
+                        <button class="btn btn-sm" data-predvolba="prumer">Průměr</button>
+                        <button class="btn btn-sm btn-primary" data-predvolba="luma">Luma</button>
+                        <button class="btn btn-sm" data-predvolba="r">Jen R</button>
+                        <button class="btn btn-sm" data-predvolba="g">Jen G</button>
+                        <button class="btn btn-sm" data-predvolba="b">Jen B</button>
+                    </div>
+                </div>
+
+                <!-- Aktuální váhy a rovnice -->
+                <div class="panel-blue" style="padding:10px;">
+                    <div class="flex-between" style="margin-bottom:8px;">
+                        <strong style="font-size:13px; color:#1e3a8a;">Aktuální váhy</strong>
+                        <span id="textSoucet" class="font-mono" style="font-size:12px; color:#1e3a8a;">Součet = 1,000</span>
+                    </div>
+
+                    <div class="grid-3 font-mono text-center" style="margin-bottom:8px; font-size:12px;">
+                        <div style="background:#fee2e2; padding:6px 4px; border:1px solid #f87171;">
+                            <b>w<sub>R</sub>: <span id="hodnotaR">0,299</span></b>
+                        </div>
+                        <div style="background:#dcfce7; padding:6px 4px; border:1px solid #4ade80;">
+                            <b>w<sub>G</sub>: <span id="hodnotaG">0,587</span></b>
+                        </div>
+                        <div style="background:#dbeafe; padding:6px 4px; border:1px solid #60a5fa;">
+                            <b>w<sub>B</sub>: <span id="hodnotaB">0,114</span></b>
+                        </div>
+                    </div>
+
+                    <div class="font-mono text-center" style="background:#fff; padding:8px 6px; border:1px solid var(--border); font-size:13px; font-weight:bold;">
+                        Y = <span id="rovniceR" style="color:var(--c-red)">0,299</span>·R
+                        + <span id="rovniceG" style="color:var(--c-green)">0,587</span>·G
+                        + <span id="rovniceB" style="color:var(--c-blue)">0,114</span>·B
+                    </div>
+
+                    <div id="poznamkaLuma" style="margin-top:8px; font-size:11.5px; color:var(--text-muted); text-align:center; line-height:1.35;">
+                        Předvolba <strong>Luma</strong> vychází ze standardu <strong>ITU-R BT.601 (Rec. 601)</strong>.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pravý sloupec -->
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <div class="panel" style="display:flex; flex-direction:column; flex-grow:1;">
+                    <h2>2. Vizuální výsledek</h2>
+
+                    <div class="grid-2" style="flex-grow:1; align-items:start;">
+                        <div>
+                            <h3>Původní obraz (RGB)</h3>
+                            <div class="platno-obal">
+                                <canvas id="platnoPuvodni" class="platno-canvas"></canvas>
+                            </div>
+                        </div>
+                        <div>
+                            <h3>Výsledný obraz (Stupně šedi)</h3>
+                            <div class="platno-obal">
+                                <canvas id="platnoVysledek" class="platno-canvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spodní lišta -->
+                <div class="horni-lista" style="margin-bottom:0;">
+                    <div class="lista-skupina">
+                        <div>
+                            <span class="lista-popisek">Vstupní obraz</span>
+                            <input type="file" id="vstupSoubor" accept="image/*">
+                        </div>
+                        <div class="lista-oddelovac">
+                            <span class="lista-popisek">Zkušební předloha</span>
+                            <select id="vyberPredlohy">
+                                <option value="spektrum">Barevné kanály a přechody</option>
+                                <option value="kruhy">Barevné kruhy na neutrální šedi (128)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button id="tlacitkoReset" class="btn btn-danger">Resetovat aplikaci</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app1.js"></script>
+</body>
+</html>
